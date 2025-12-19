@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa Histórico de Perú</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a1929 0%, #1e3a5f 100%);
+            overflow: hidden;
+        }
+
+        #map {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            filter: sepia(15%) contrast(1.1);
+        }
+
+        .header {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: rgba(10, 25, 41, 0.95);
+            padding: 20px 40px;
+            border-radius: 15px;
+            border: 2px solid #4a90e2;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            color: #ffffff;
+            font-size: 28px;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(74, 144, 226, 0.5);
+            letter-spacing: 2px;
+        }
+
+        .layer-control {
+            position: absolute;
+            top: 120px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(10, 25, 41, 0.95);
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid #4a90e2;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            min-width: 250px;
+        }
+
+        .layer-control h3 {
+            color: #ffffff;
+            font-size: 18px;
+            margin-bottom: 15px;
+            text-shadow: 0 0 8px rgba(74, 144, 226, 0.5);
+            border-bottom: 2px solid #4a90e2;
+            padding-bottom: 10px;
+        }
+
+        .layer-option {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            margin: 8px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+
+        .layer-option:hover {
+            background: rgba(74, 144, 226, 0.2);
+            border-color: #4a90e2;
+            transform: translateX(5px);
+        }
+
+        .layer-option input {
+            margin-right: 10px;
+            cursor: pointer;
+        }
+
+        .layer-option label {
+            color: #ffffff;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .custom-popup {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .popup-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #0a1929;
+            margin-bottom: 10px;
+            border-bottom: 3px solid #4a90e2;
+            padding-bottom: 8px;
+        }
+
+        .popup-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 2px solid #4a90e2;
+        }
+
+        .popup-section {
+            margin: 12px 0;
+        }
+
+        .popup-section h4 {
+            color: #0a1929;
+            font-size: 14px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+
+        .popup-section h4:before {
+            content: '▸';
+            color: #4a90e2;
+            margin-right: 5px;
+            font-weight: bold;
+        }
+
+        .popup-link {
+            color: #4a90e2;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        .popup-link:hover {
+            color: #2563eb;
+            text-decoration: underline;
+        }
+
+        .interest-item {
+            background: #f0f4f8;
+            padding: 8px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 3px solid #4a90e2;
+        }
+
+        .interest-name {
+            font-weight: bold;
+            color: #0a1929;
+        }
+
+        .interest-coords {
+            font-size: 11px;
+            color: #666;
+            font-family: monospace;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .leaflet-popup-content {
+            margin: 15px;
+            max-width: 350px;
+        }
+
+        .city-marker {
+            background: linear-gradient(135deg, #4a90e2 0%, #2563eb 100%);
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(74, 144, 226, 0.6);
+        }
+
+        .interest-marker {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 3px 8px rgba(16, 185, 129, 0.6);
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 30px;
+            left: 20px;
+            z-index: 1000;
+            background: rgba(10, 25, 41, 0.95);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #4a90e2;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        }
+
+        .legend h4 {
+            color: #ffffff;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            color: #ffffff;
+            font-size: 12px;
+        }
+
+        .legend-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+            border: 2px solid #ffffff;
+        }
+
+        .legend-city {
+            background: linear-gradient(135deg, #4a90e2 0%, #2563eb 100%);
+        }
+
+        .legend-interest {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🗺️ MAPA HISTÓRICO DEL PERÚ</h1>
+    </div>
+
+    <div class="layer-control">
+        <h3>📍 Capas Cartográficas</h3>
+        <div class="layer-option">
+            <input type="radio" name="baselayer" id="historic" value="historic" checked>
+            <label for="historic">Mapa Histórico</label>
+        </div>
+        <div class="layer-option">
+            <input type="radio" name="baselayer" id="topo" value="topo">
+            <label for="topo">Mapa Topográfico</label>
+        </div>
+        <div class="layer-option">
+            <input type="radio" name="baselayer" id="street" value="street">
+            <label for="street">Calles OpenStreetMap</label>
+        </div>
+        <div class="layer-option">
+            <input type="radio" name="baselayer" id="satellite" value="satellite">
+            <label for="satellite">Vista Satélite</label>
+        </div>
+        <div class="layer-option">
+            <input type="radio" name="baselayer" id="dark" value="dark">
+            <label for="dark">Modo Oscuro</label>
+        </div>
+    </div>
+
+    <div class="legend">
+        <h4>LEYENDA</h4>
+        <div class="legend-item">
+            <div class="legend-icon legend-city"></div>
+            <span>Ciudades Principales</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-icon legend-interest"></div>
+            <span>Sitios de Interés</span>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        const map = L.map('map', {
+            center: [-9.19, -75.0152],
+            zoom: 6,
+            zoomControl: true
+        });
+
+        const baseLayers = {
+            historic: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Esri, DigitalGlobe, GeoEye, Earthstar Geographics'
+            }),
+            topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                attribution: 'OpenTopoMap'
+            }),
+            street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: 'OpenStreetMap'
+            }),
+            satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Esri'
+            }),
+            dark: L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: 'CartoDB'
+            })
+        };
+
+        baseLayers.historic.addTo(map);
+
+        const ciudades = [
+            {
+                nombre: "Lima",
+                coords: [-12.0464, -77.0428],
+                imagen: "https://images.unsplash.com/photo-1531968455001-5c5272a41129?w=400",
+                url: "https://es.wikipedia.org/wiki/Lima",
+                sitios: [
+                    { nombre: "Plaza Mayor", coords: [-12.0464, -77.0300] },
+                    { nombre: "Miraflores", coords: [-12.1200, -77.0300] },
+                    { nombre: "Museo Larco", coords: [-12.0700, -77.0700] },
+                    { nombre: "Circuito Mágico del Agua", coords: [-12.0700, -77.0500] }
+                ]
+            },
+            {
+                nombre: "Cusco",
+                coords: [-13.5319, -71.9675],
+                imagen: "https://images.unsplash.com/photo-1587595431973-160d0d94add1?w=400",
+                url: "https://www.municusco.gob.pe/",
+                sitios: [
+                    { nombre: "Machu Picchu", coords: [-13.1631, -72.5450] },
+                    { nombre: "Sacsayhuamán", coords: [-13.5089, -71.9825] },
+                    { nombre: "Qorikancha", coords: [-13.5183, -71.9756] },
+                    { nombre: "Valle Sagrado", coords: [-13.3068, -72.0886] }
+                ]
+            },
+            {
+                nombre: "Arequipa",
+                coords: [-16.4090, -71.5375],
+                imagen: "https://images.unsplash.com/photo-1531572753322-ad063cecc140?w=400",
+                url: "https://www.muniarequipa.gob.pe/",
+                sitios: [
+                    { nombre: "Monasterio Santa Catalina", coords: [-16.3967, -71.5369] },
+                    { nombre: "Plaza de Armas", coords: [-16.3988, -71.5350] },
+                    { nombre: "Volcán Misti", coords: [-16.2944, -71.4094] },
+                    { nombre: "Cañón del Colca", coords: [-15.6000, -71.9000] }
+                ]
+            },
+            {
+                nombre: "Trujillo",
+                coords: [-8.1116, -79.0288],
+                imagen: "https://images.unsplash.com/photo-1589394815804-964ed0be2eb5?w=400",
+                url: "https://www.munitrujillo.gob.pe/",
+                sitios: [
+                    { nombre: "Chan Chan", coords: [-8.1056, -79.0750] },
+                    { nombre: "Huaca de la Luna", coords: [-8.1353, -78.9975] },
+                    { nombre: "Plaza de Armas", coords: [-8.1094, -79.0289] },
+                    { nombre: "Huanchaco", coords: [-8.0797, -79.1219] }
+                ]
+            },
+            {
+                nombre: "Iquitos",
+                coords: [-3.7437, -73.2516],
+                imagen: "https://images.unsplash.com/photo-1563299796-17596ed6b017?w=400",
+                url: "https://www.muniiquitos.gob.pe/",
+                sitios: [
+                    { nombre: "Reserva Nacional Pacaya Samiria", coords: [-5.0000, -74.5000] },
+                    { nombre: "Barrio de Belén", coords: [-3.7550, -73.2450] },
+                    { nombre: "Río Amazonas", coords: [-3.7500, -73.2500] },
+                    { nombre: "Isla de los Monos", coords: [-3.7300, -73.2800] }
+                ]
+            },
+            {
+                nombre: "Puno",
+                coords: [-15.8402, -70.0219],
+                imagen: "https://images.unsplash.com/photo-1580667669628-47b2fea29ebb?w=400",
+                url: "https://www.munipuno.gob.pe/",
+                sitios: [
+                    { nombre: "Lago Titicaca", coords: [-15.8333, -69.5000] },
+                    { nombre: "Islas Flotantes Uros", coords: [-15.8200, -69.9500] },
+                    { nombre: "Isla Taquile", coords: [-15.7667, -69.6833] },
+                    { nombre: "Sillustani", coords: [-15.7333, -70.1000] }
+                ]
+            }
+        ];
+
+        const cityIcon = L.divIcon({
+            className: 'city-marker',
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+        });
+
+        const interestIcon = L.divIcon({
+            className: 'interest-marker',
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
+        });
+
+        ciudades.forEach(ciudad => {
+            const sitiosHTML = ciudad.sitios.map(sitio => `
+                <div class="interest-item">
+                    <div class="interest-name">${sitio.nombre}</div>
+                    <div class="interest-coords">${sitio.coords[0].toFixed(4)}, ${sitio.coords[1].toFixed(4)}</div>
+                </div>
+            `).join('');
+
+            const popupContent = `
+                <div class="custom-popup">
+                    <div class="popup-title">${ciudad.nombre}</div>
+                    <img src="${ciudad.imagen}" alt="${ciudad.nombre}" class="popup-image">
+                    <div class="popup-section">
+                        <h4>Sitio Oficial</h4>
+                        <a href="${ciudad.url}" target="_blank" class="popup-link">${ciudad.url}</a>
+                    </div>
+                    <div class="popup-section">
+                        <h4>Sitios de Interés</h4>
+                        ${sitiosHTML}
+                    </div>
+                </div>
+            `;
+
+            L.marker(ciudad.coords, { icon: cityIcon })
+                .addTo(map)
+                .bindPopup(popupContent, { maxWidth: 400 });
+
+            ciudad.sitios.forEach(sitio => {
+                const sitioPopup = `
+                    <div class="custom-popup">
+                        <div class="popup-title">${sitio.nombre}</div>
+                        <div class="popup-section">
+                            <h4>Ciudad</h4>
+                            <div>${ciudad.nombre}</div>
+                        </div>
+                        <div class="popup-section">
+                            <h4>Coordenadas</h4>
+                            <div class="interest-coords">${sitio.coords[0].toFixed(4)}, ${sitio.coords[1].toFixed(4)}</div>
+                        </div>
+                    </div>
+                `;
+
+                L.marker(sitio.coords, { icon: interestIcon })
+                    .addTo(map)
+                    .bindPopup(sitioPopup);
+            });
+        });
+
+        document.querySelectorAll('input[name="baselayer"]').forEach(input => {
+            input.addEventListener('change', (e) => {
+                Object.values(baseLayers).forEach(layer => map.removeLayer(layer));
+                baseLayers[e.target.value].addTo(map);
+            });
+        });
+    </script>
+</body>
+</html>
